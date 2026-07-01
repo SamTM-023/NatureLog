@@ -1,28 +1,26 @@
-import { ANTHROPIC_API_KEY, isAIConfigured } from '../config/env';
+import { GEMINI_API_KEY, isAIConfigured } from '../config/env';
 import { getRarity } from '../data/rarity';
 import type { Category, IdentificationResult, MediaType } from '../types';
 
 /**
- * Species identification via the Anthropic Messages API (Claude vision).
+ * Species identification via Google's Gemini API (free tier — get a key at
+ * https://aistudio.google.com/apikey).
  *
- * We call the REST endpoint directly with `fetch` rather than the
- * `@anthropic-ai/sdk` package: the SDK imports Node built-ins (`node:fs` for
- * its credential chain) that the React Native / Metro bundler cannot resolve,
- * so it isn't usable in the Expo runtime. `fetch` is available everywhere and
- * keeps this the single seam between the app and the model.
- *
- * To move the call server-side for production (recommended — see the security
- * note in `src/config/env.ts`), point `API_URL` at your own endpoint (e.g. a
- * Supabase Edge Function) that returns the same JSON shape, and drop the
- * API-key header.
+ * We call the REST endpoint directly with `fetch`, which works in the Expo
+ * runtime (native and web). This is the single seam between the app and the
+ * model: to move the call server-side for production (recommended — see the
+ * security note in `src/config/env.ts`), point `endpoint()` at your own
+ * endpoint that returns the same JSON shape and drop the API key.
  */
 
-const MODEL = 'claude-opus-4-8';
-const API_URL = 'https://api.anthropic.com/v1/messages';
+const MODEL = 'gemini-2.0-flash';
+
+const endpoint = () =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
 const SYSTEM_PROMPT = `You are an expert field naturalist helping identify animals, insects, and plants from a single photo.
 
-Respond with ONLY a JSON object (no prose, no markdown code fences) matching exactly this shape:
+Respond with ONLY a JSON object matching exactly this shape:
 {
   "identified": boolean,      // false if you cannot confidently identify the subject
   "commonName": string,       // "" if not identified
@@ -40,8 +38,7 @@ Respond with ONLY a JSON object (no prose, no markdown code fences) matching exa
 Rules:
 - If the photo is too blurry, empty, or not a living organism, set "identified" to false and "confidence" low.
 - Keep every string non-empty when identified (use real, accurate content — never placeholder text).
-- Prefer the most specific species you can justify from the image.
-- Output must be valid JSON and nothing else.`;
+- Prefer the most specific species you can justify from the image.`;
 
 const USER_PROMPT =
   'Identify the primary organism in this photo and return the JSON profile described in your instructions.';
@@ -84,34 +81,30 @@ export async function identifySpecies(
 ): Promise<IdentificationResult> {
   if (!isAIConfigured) {
     throw new IdentifyError(
-      'Anthropic API key is not configured. Add EXPO_PUBLIC_ANTHROPIC_API_KEY to your .env file.',
+      'Gemini API key is not configured. Add EXPO_PUBLIC_GEMINI_API_KEY to your .env file (get a free key at aistudio.google.com/apikey).',
     );
   }
 
   let payload: any;
   try {
-    const res = await fetch(API_URL, {
+    const res = await fetch(endpoint(), {
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-        // Allow calling from a client runtime (React Native).
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 1024,
-        system: SYSTEM_PROMPT,
-        messages: [
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [
           {
             role: 'user',
-            content: [
-              { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64Image } },
-              { type: 'text', text: USER_PROMPT },
+            parts: [
+              { inline_data: { mime_type: mediaType, data: base64Image } },
+              { text: USER_PROMPT },
             ],
           },
         ],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+        },
       }),
     });
 
@@ -126,16 +119,16 @@ export async function identifySpecies(
     );
   }
 
-  const textBlock: any = Array.isArray(payload?.content)
-    ? payload.content.find((b: any) => b?.type === 'text')
-    : undefined;
-  if (!textBlock?.text) {
-    throw new IdentifyError('The model returned no text response.');
+  // A blocked prompt returns candidates: [] with a promptFeedback.blockReason.
+  const parts: any[] = payload?.candidates?.[0]?.content?.parts ?? [];
+  const text = parts.map((p) => (typeof p?.text === 'string' ? p.text : '')).join('').trim();
+  if (!text) {
+    throw new IdentifyError('The model returned no response. Please try again.');
   }
 
   let data: Record<string, unknown>;
   try {
-    data = parseModelJson(textBlock.text);
+    data = parseModelJson(text);
   } catch {
     throw new IdentifyError('Could not read the identification result. Please try again.');
   }

@@ -2,7 +2,7 @@
 
 A gamified nature-identification collector — "Pokédex meets a coin-collector's album," for real animals, bugs, and plants you scan in the wild. Point your camera at something living, and Claude identifies it, files it in your field journal, and tracks your daily discovery streak.
 
-Built with **Expo (React Native) + TypeScript**, **Supabase** (auth, Postgres, photo storage), and the **Anthropic API** (Claude vision) for identification.
+Built with **Expo (React Native) + TypeScript**, **Supabase** (auth, Postgres, photo storage), and the **Google Gemini API** (free-tier vision) for identification.
 
 ## The core loop
 
@@ -37,10 +37,10 @@ Copy `.env.example` to `.env` and fill in your keys:
 cp .env.example .env
 ```
 
-- `EXPO_PUBLIC_ANTHROPIC_API_KEY` — from the [Anthropic Console](https://console.anthropic.com/).
+- `EXPO_PUBLIC_GEMINI_API_KEY` — a **free** key from [Google AI Studio](https://aistudio.google.com/apikey) (no credit card required).
 - `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` — from your Supabase project (Settings → API).
 
-> **The app runs without Supabase configured** — it falls back to a local, on-device mode (guest user + `AsyncStorage`) so you can test the scan → identify → collect loop immediately. Identification requires the Anthropic key.
+> **The app runs without Supabase configured** — it falls back to a local, on-device mode (guest user + `AsyncStorage`) so you can test the scan → identify → collect loop immediately. Identification requires the Gemini key.
 
 ### 3. Set up Supabase (optional but recommended)
 
@@ -64,7 +64,7 @@ src/
   config/        env.ts — reads EXPO_PUBLIC_* keys
   context/       AuthContext, CollectionContext (sightings, streak, stats)
   data/          rarity.ts (static rarity table), catalog.ts (collectible set)
-  lib/           identify.ts (Claude vision), supabase.ts, sightings.ts (persistence), media.ts
+  lib/           identify.ts (Gemini vision), supabase.ts, sightings.ts (persistence), media.ts
   navigation/    Root stack + bottom tabs
   screens/       Auth, Scan, Result, Collection, SpeciesDetail, Profile
   theme/         colors, typography, spacing
@@ -83,6 +83,6 @@ supabase/schema.sql
 
 ## ⚠️ Security — read before shipping
 
-`identify.ts` calls the Anthropic API directly with a key bundled into the app via `EXPO_PUBLIC_*`. **A bundled key can be extracted** — this is fine for a prototype but not for a production/App Store build.
+`identify.ts` calls the Gemini API directly with a key bundled into the app via `EXPO_PUBLIC_*`. **A bundled key can be extracted.** With a free Gemini key the worst case is someone burning your rate limit — annoying, not expensive — so it's acceptable for a prototype. Do not ship any *paid* key this way.
 
-Before shipping, move identification behind a server you control (e.g. a **Supabase Edge Function**) and point `API_URL` in `src/lib/identify.ts` at it. That's the only file that needs to change. The Supabase anon key is safe to ship (it's protected by Row Level Security).
+Before relying on it in production, move identification behind a server you control (e.g. a **Vercel serverless function** or **Supabase Edge Function**) and point `endpoint()` in `src/lib/identify.ts` at it. That's the only file that needs to change. The Supabase anon key is safe to ship (it's protected by Row Level Security).

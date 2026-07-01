@@ -49,7 +49,7 @@ export function ScanScreen() {
     if (!isAIConfigured) {
       Alert.alert(
         'AI not configured',
-        'Add EXPO_PUBLIC_ANTHROPIC_API_KEY to your .env file to enable identification.',
+        'Add EXPO_PUBLIC_GEMINI_API_KEY to enable identification. Get a free key at aistudio.google.com/apikey.',
       );
       return;
     }
