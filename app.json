@@ -5,21 +5,49 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "scheme": "naturelog",
     "userInterfaceStyle": "light",
+    "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.naturelog.app",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "NatureLog uses your camera to photograph and identify the animals, insects, and plants you find.",
+        "NSLocationWhenInUseUsageDescription": "NatureLog records where a sighting was made so you can remember where you found each species. This is optional.",
+        "NSPhotoLibraryAddUsageDescription": "NatureLog can save the photos you capture of your discoveries."
+      }
     },
     "android": {
+      "package": "com.naturelog.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "permissions": ["android.permission.CAMERA", "android.permission.ACCESS_FINE_LOCATION"],
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-image",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "NatureLog uses your camera to photograph and identify wildlife you find."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "NatureLog records where a sighting was made so you can remember where you found each species."
+        }
+      ],
+      "expo-apple-authentication"
+    ]
   }
 }
