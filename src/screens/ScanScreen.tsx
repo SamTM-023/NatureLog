@@ -38,30 +38,50 @@ async function getLocation(): Promise<LocationInfo | null> {
 
 const SUPPORTED: MediaType[] = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
+/** Sniff the image type from the leading base64 magic bytes. */
+function sniffMediaType(base64: string): MediaType | null {
+  if (base64.startsWith('/9j/')) return 'image/jpeg';
+  if (base64.startsWith('iVBORw0KGgo')) return 'image/png';
+  if (base64.startsWith('R0lGOD')) return 'image/gif';
+  if (base64.startsWith('UklGR')) return 'image/webp';
+  return null;
+}
+
 /**
- * Get base64 image data + its media type from a captured photo. On web,
- * `takePictureAsync` sometimes returns the data only in the `uri` as a data
- * URL (`data:image/png;base64,...`), so parse that when needed.
+ * Get clean base64 image data + its media type from a captured photo.
+ *
+ * On the web, `takePictureAsync` returns the image as a data URL
+ * (`data:image/webp;base64,....`) — sometimes in `uri`, sometimes even in the
+ * `base64` field. We must strip that prefix before sending to the API, or the
+ * base64 fails to decode (HTTP 400). This handles either field robustly.
  */
 function extractImage(
   photo: { base64?: string | null; uri?: string } | undefined,
 ): { base64: string; mediaType: MediaType } | null {
-  const uri = photo?.uri ?? '';
+  const candidate = photo?.base64 || photo?.uri || '';
+  if (!candidate) return null;
 
-  // Detect the media type from a data URL prefix, if present.
   let mediaType: MediaType = 'image/jpeg';
-  const match = uri.match(/^data:(image\/[a-z+]+);base64,/i);
-  if (match && SUPPORTED.includes(match[1].toLowerCase() as MediaType)) {
-    mediaType = match[1].toLowerCase() as MediaType;
+  let data = candidate;
+
+  // If either field is a data URL, split off the prefix and read the mime type.
+  const m = candidate.match(/^data:(image\/[a-z0-9.+-]+)?;base64,(.*)$/i);
+  if (m) {
+    if (m[1] && SUPPORTED.includes(m[1].toLowerCase() as MediaType)) {
+      mediaType = m[1].toLowerCase() as MediaType;
+    }
+    data = m[2];
   }
 
-  if (photo?.base64) return { base64: photo.base64, mediaType };
+  // Remove any stray whitespace/newlines that would break decoding.
+  data = data.replace(/\s/g, '');
+  if (!data) return null;
 
-  const marker = 'base64,';
-  const idx = uri.indexOf(marker);
-  if (idx !== -1) return { base64: uri.slice(idx + marker.length), mediaType };
+  // Trust the actual bytes over any declared type.
+  const sniffed = sniffMediaType(data);
+  if (sniffed) mediaType = sniffed;
 
-  return null;
+  return { base64: data, mediaType };
 }
 
 export function ScanScreen() {
