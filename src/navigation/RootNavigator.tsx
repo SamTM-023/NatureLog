@@ -57,5 +57,5 @@ export function RootNavigator() {
 
 const styles = StyleSheet.create({
   splash: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  brand: { ...type.hero, color: colors.white },
+  brand: { ...type.hero, color: colors.mossDeep },
 });

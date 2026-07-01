@@ -1,5 +1,6 @@
 export { colors, rarityColors, sceneGradients } from './colors';
 export { fonts, type } from './typography';
+export { natureImages, categoryImages } from './images';
 
 export const spacing = {
   xs: 4,

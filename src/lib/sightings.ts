@@ -132,9 +132,14 @@ async function uploadPhoto(userId: string, id: string, base64: string): Promise<
 }
 
 export async function createSighting(input: NewSightingInput): Promise<Sighting> {
-  const { userId, result, photoUri, base64, location } = input;
+  const { userId, result, base64, mediaType, location } = input;
   const id = genId();
   const photoUrl = await uploadPhoto(userId, id, base64);
+
+  // When there's no uploaded URL (Supabase off / offline), keep a self-contained
+  // data URL so the photo persists in the local cache and renders everywhere.
+  // (A raw web `blob:`/file URI would break after reload.)
+  const localPhoto = photoUrl ? null : `data:${mediaType};base64,${base64}`;
 
   const sighting: Sighting = {
     id,
@@ -152,7 +157,7 @@ export async function createSighting(input: NewSightingInput): Promise<Sighting>
     lifespan: result.lifespan,
     didYouKnow: result.didYouKnow,
     photoUrl,
-    photoUri, // keep the local capture as a fallback for immediate display
+    photoUri: localPhoto, // self-contained fallback for display when not uploaded
     latitude: location?.latitude ?? null,
     longitude: location?.longitude ?? null,
     placeName: location?.placeName ?? null,

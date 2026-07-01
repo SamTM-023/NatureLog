@@ -1,36 +1,46 @@
 import React from 'react';
 import { StyleSheet, View, ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { sceneGradients } from '../theme';
+import { colors } from '../theme';
 
 /**
- * Full-bleed nature "scene" that the glass panels float over. Uses a soft
- * organic gradient (keyed by subject category) instead of a solid color.
- *
- * To use real full-bleed photography instead, drop an <ImageBackground> here
- * behind the gradient — the rest of the UI already assumes a live scene.
+ * The app background. Two modes:
+ *  - default: a soft, airy off-white/green wash (clean, photo-forward look).
+ *  - `photo`: a full-bleed nature photograph with a gentle scrim, for heroes.
  */
 export function BackgroundScene({
-  category = 'default',
+  photo,
   style,
   children,
 }: {
-  category?: keyof typeof sceneGradients | string;
+  /** Kept for API compatibility; no longer tints the plain background. */
+  category?: string;
+  photo?: string;
   style?: ViewStyle;
   children?: React.ReactNode;
 }) {
-  const gradient = sceneGradients[category] ?? sceneGradients.default;
+  if (photo) {
+    return (
+      <View style={[styles.root, style]}>
+        <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
+        <LinearGradient
+          colors={['rgba(20,32,20,0.28)', 'rgba(20,32,20,0.55)']}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+        {children}
+      </View>
+    );
+  }
 
   return (
-    <View style={[styles.root, style]}>
-      <LinearGradient colors={gradient} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
-      {/* faint light streaks, like sun through a window */}
+    <View style={[styles.rootLight, style]}>
       <LinearGradient
-        colors={['rgba(255,255,255,0.18)', 'rgba(255,255,255,0)']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.6, y: 0.5 }}
+        colors={[colors.bgWarm, colors.bg]}
+        start={{ x: 0.2, y: 0 }}
+        end={{ x: 0.8, y: 1 }}
         style={StyleSheet.absoluteFill}
-        pointerEvents="none"
       />
       {children}
     </View>
@@ -38,5 +48,6 @@ export function BackgroundScene({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#8BA9B6' },
+  root: { flex: 1, backgroundColor: colors.mossDeep },
+  rootLight: { flex: 1, backgroundColor: colors.bg },
 });

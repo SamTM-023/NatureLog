@@ -1,6 +1,5 @@
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { Platform, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
@@ -20,9 +19,7 @@ export function TabNavigator() {
         tabBarActiveTintColor: colors.mossDeep,
         tabBarInactiveTintColor: colors.slate,
         tabBarStyle: styles.tabBar,
-        tabBarBackground: () => (
-          <BlurView intensity={60} tint="light" style={StyleSheet.absoluteFill} />
-        ),
+        tabBarBackground: () => <View style={styles.tabBg} />,
         tabBarIcon: ({ color, size }) => {
           const icon =
             route.name === 'Scan'
@@ -49,5 +46,15 @@ const styles = StyleSheet.create({
     elevation: 0,
     height: Platform.OS === 'ios' ? 86 : 66,
     paddingTop: 6,
+  },
+  tabBg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(255,255,255,0.94)',
+    borderTopWidth: 1,
+    borderTopColor: colors.cardBorder,
   },
 });

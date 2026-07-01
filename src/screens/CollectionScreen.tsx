@@ -5,8 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { BackgroundScene, GlassCard, RarityBadge } from '../components';
-import { colors, radius, spacing, type } from '../theme';
+import { colors, radius, spacing, type, natureImages } from '../theme';
 import { useCollection } from '../context/CollectionContext';
 import { CATALOG, CATALOG_BY_KEY } from '../data/catalog';
 import type { DiscoveredSpecies } from '../types';
@@ -58,15 +59,8 @@ export function CollectionScreen() {
   const discoveredCount = cards.filter((c) => c.discovered).length;
 
   return (
-    <BackgroundScene category="plant">
+    <BackgroundScene>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Field Journal</Text>
-          <Text style={styles.subtitle}>
-            {discoveredCount} of {cards.length} discovered
-          </Text>
-        </View>
-
         <FlatList
           data={cards}
           keyExtractor={(item) => item.key}
@@ -74,6 +68,21 @@ export function CollectionScreen() {
           columnWrapperStyle={styles.row}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View style={styles.hero}>
+              <Image source={{ uri: natureImages.path }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
+              <LinearGradient
+                colors={['rgba(20,32,20,0.15)', 'rgba(20,32,20,0.7)']}
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={styles.heroText}>
+                <Text style={styles.title}>Field Journal</Text>
+                <Text style={styles.subtitle}>
+                  {discoveredCount} of {cards.length} species discovered
+                </Text>
+              </View>
+            </View>
+          }
           renderItem={({ item }) => (
             <CollectionCard
               card={item}
@@ -97,7 +106,7 @@ function CollectionCard({ card, onPress }: { card: Card; onPress?: () => void })
     return (
       <View style={styles.cardOuter}>
         <View style={[styles.card, styles.locked]}>
-          <Ionicons name={icon} size={34} color="rgba(255,255,255,0.55)" />
+          <Ionicons name={icon} size={34} color={colors.mossLight} />
           <Text style={styles.lockedText}>? ? ?</Text>
         </View>
       </View>
@@ -137,14 +146,22 @@ const CARD_HEIGHT = 190;
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
-  title: { ...type.hero, fontSize: 30, color: colors.white },
-  subtitle: { ...type.caption, color: 'rgba(255,255,255,0.9)', marginTop: 2 },
+  hero: {
+    height: 152,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    marginTop: spacing.sm,
+    marginBottom: spacing.lg,
+    justifyContent: 'flex-end',
+  },
+  heroText: { padding: spacing.lg },
+  title: { ...type.hero, fontSize: 28, color: colors.white },
+  subtitle: { ...type.caption, color: 'rgba(255,255,255,0.92)', marginTop: 2 },
   list: { paddingHorizontal: spacing.md, paddingBottom: 120 },
   row: { justifyContent: 'space-between' },
   cardOuter: { width: '48%', marginBottom: spacing.md },
   card: { height: CARD_HEIGHT, borderRadius: radius.lg, overflow: 'hidden' },
-  cover: { flex: 1, backgroundColor: 'rgba(255,255,255,0.25)' },
+  cover: { flex: 1, backgroundColor: colors.cardSoft },
   coverFallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   cardBody: { padding: spacing.md, gap: 6 },
   cardName: { ...type.heading, fontSize: 15, color: colors.onGlass },
@@ -155,8 +172,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
-    backgroundColor: 'rgba(40,55,45,0.28)',
+    borderColor: colors.cardBorder,
+    backgroundColor: colors.cardSoft,
   },
-  lockedText: { ...type.label, color: 'rgba(255,255,255,0.65)', letterSpacing: 3 },
+  lockedText: { ...type.label, color: colors.slate, letterSpacing: 3 },
 });

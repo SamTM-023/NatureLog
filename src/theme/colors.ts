@@ -21,9 +21,17 @@ export const colors = {
   // Mist / neutrals
   mist: '#F4F6F2',
   mistWarm: '#EDEAE1',
-  ink: '#2A2E29',
+  ink: '#232823',
   inkSoft: '#4C5450',
-  slate: '#6B726C',
+  slate: '#7C837B',
+
+  // Light "clean card" theme surfaces
+  bg: '#EAF0E4',
+  bgWarm: '#F4F7EF',
+  card: '#FFFFFF',
+  cardSoft: '#F5F8F1',
+  cardBorder: 'rgba(60, 80, 55, 0.10)',
+  cardShadow: 'rgba(45, 65, 40, 0.14)',
 
   // Glass surfaces (translucent overlays that float over the scene)
   glassFill: 'rgba(255, 255, 255, 0.28)',

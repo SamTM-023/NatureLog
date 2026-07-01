@@ -11,7 +11,7 @@ import {
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackgroundScene, GlassCard, PrimaryButton } from '../components';
-import { colors, radius, spacing, type } from '../theme';
+import { colors, radius, spacing, type, natureImages } from '../theme';
 import { useAuth } from '../context/AuthContext';
 
 export function AuthScreen() {
@@ -61,7 +61,7 @@ export function AuthScreen() {
   };
 
   return (
-    <BackgroundScene category="plant">
+    <BackgroundScene photo={natureImages.forest}>
       <SafeAreaView style={styles.safe}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -153,10 +153,10 @@ const styles = StyleSheet.create({
   cardTitle: { ...type.title, color: colors.onGlass, marginBottom: spacing.lg },
   input: {
     ...type.body,
-    color: colors.onGlass,
-    backgroundColor: 'rgba(255,255,255,0.55)',
+    color: colors.ink,
+    backgroundColor: colors.cardSoft,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: colors.cardBorder,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
     height: 50,

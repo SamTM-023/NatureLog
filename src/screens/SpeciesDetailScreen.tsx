@@ -83,7 +83,7 @@ export function SpeciesDetailScreen({ route, navigation }: Props) {
           <Ionicons
             name="chevron-back"
             size={28}
-            color={colors.white}
+            color={colors.ink}
             onPress={() => navigation.goBack()}
           />
         </View>
@@ -188,5 +188,5 @@ const styles = StyleSheet.create({
   thumbDate: { ...type.caption, color: '#fff', fontSize: 11 },
   thumbPlace: { ...type.caption, color: 'rgba(255,255,255,0.85)', fontSize: 10 },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
-  missingText: { ...type.body, color: colors.white, textAlign: 'center' },
+  missingText: { ...type.body, color: colors.ink, textAlign: 'center' },
 });
