@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,7 +11,7 @@ import { colors, radius, rarityColors, spacing, type } from '../theme';
 import { identifySpecies } from '../lib/identify';
 import { isAIConfigured } from '../config/env';
 import { useCollection } from '../context/CollectionContext';
-import type { LocationInfo } from '../types';
+import type { LocationInfo, MediaType } from '../types';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -36,41 +36,69 @@ async function getLocation(): Promise<LocationInfo | null> {
   }
 }
 
+const SUPPORTED: MediaType[] = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
+/**
+ * Get base64 image data + its media type from a captured photo. On web,
+ * `takePictureAsync` sometimes returns the data only in the `uri` as a data
+ * URL (`data:image/png;base64,...`), so parse that when needed.
+ */
+function extractImage(
+  photo: { base64?: string | null; uri?: string } | undefined,
+): { base64: string; mediaType: MediaType } | null {
+  const uri = photo?.uri ?? '';
+
+  // Detect the media type from a data URL prefix, if present.
+  let mediaType: MediaType = 'image/jpeg';
+  const match = uri.match(/^data:(image\/[a-z+]+);base64,/i);
+  if (match && SUPPORTED.includes(match[1].toLowerCase() as MediaType)) {
+    mediaType = match[1].toLowerCase() as MediaType;
+  }
+
+  if (photo?.base64) return { base64: photo.base64, mediaType };
+
+  const marker = 'base64,';
+  const idx = uri.indexOf(marker);
+  if (idx !== -1) return { base64: uri.slice(idx + marker.length), mediaType };
+
+  return null;
+}
+
 export function ScanScreen() {
   const navigation = useNavigation<Nav>();
   const { streak } = useCollection();
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const capture = async () => {
     if (!cameraRef.current || busy) return;
+    setError(null);
 
     if (!isAIConfigured) {
-      Alert.alert(
-        'AI not configured',
-        'Add EXPO_PUBLIC_GEMINI_API_KEY to enable identification. Get a free key at aistudio.google.com/apikey.',
-      );
+      setError('AI is not configured on this deployment. The Gemini API key is missing.');
       return;
     }
 
     setBusy(true);
     try {
       const photo = await cameraRef.current.takePictureAsync({ base64: true, quality: 0.5 });
-      if (!photo?.base64) throw new Error('Could not read the captured photo.');
+      const image = extractImage(photo);
+      if (!image) throw new Error('Could not read the captured photo. Try again.');
 
       const location = await getLocation();
-      const result = await identifySpecies(photo.base64, 'image/jpeg');
+      const result = await identifySpecies(image.base64, image.mediaType);
 
       navigation.navigate('Result', {
         result,
-        photoUri: photo.uri,
-        base64: photo.base64,
-        mediaType: 'image/jpeg',
+        photoUri: photo?.uri ?? '',
+        base64: image.base64,
+        mediaType: image.mediaType,
         location,
       });
     } catch (e) {
-      Alert.alert('Identification failed', e instanceof Error ? e.message : 'Please try again.');
+      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -117,6 +145,16 @@ export function ScanScreen() {
         </View>
 
         <View style={styles.bottom} pointerEvents="box-none">
+          {error && (
+            <Pressable onPress={() => setError(null)} style={styles.errorWrap}>
+              <GlassCard strong style={styles.errorCard}>
+                <Ionicons name="alert-circle-outline" size={20} color={colors.danger} />
+                <Text style={styles.errorText}>{error}</Text>
+                <Text style={styles.errorDismiss}>Tap to dismiss</Text>
+              </GlassCard>
+            </Pressable>
+          )}
+
           <Text style={styles.hint}>Point at an animal, insect, or plant</Text>
           <Pressable
             onPress={capture}
@@ -147,6 +185,10 @@ const styles = StyleSheet.create({
   },
   streakText: { ...type.label, color: colors.onGlass },
   bottom: { alignItems: 'center', paddingBottom: spacing.xxl + 60 },
+  errorWrap: { width: '86%', marginBottom: spacing.lg },
+  errorCard: { alignItems: 'center', padding: spacing.lg, gap: 6 },
+  errorText: { ...type.body, color: colors.onGlass, textAlign: 'center' },
+  errorDismiss: { ...type.caption, color: colors.onGlassSoft },
   hint: {
     ...type.caption,
     color: '#fff',
